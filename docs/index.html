@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOP 解析器 - 物业智能巡查规则提取</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .skill-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin: 2px; }
+        .skill-vision { background: #dbeafe; color: #1e40af; }
+        .skill-action { background: #dcfce7; color: #166534; }
+        .skill-iot { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-blue-400">🔍 SOP 解析器</h1>
+            <p class="text-gray-400 mt-2">物业智能巡查规则提取工具 - 将 SOP 文档转换为可执行的 AI 巡查配置</p>
+        </header>
+
+        <!-- 技能库 -->
+        <section class="mb-8 bg-gray-800 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">📦 技能库 (<span id="skillCount">0</span> 个)</h2>
+            <div id="skillList" class="flex flex-wrap gap-2"></div>
+        </section>
+
+        <!-- 输入 -->
+        <section class="mb-8 bg-gray-800 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">📄 输入 SOP 文档</h2>
+            <textarea id="sopText" class="w-full h-48 bg-gray-700 border border-gray-600 rounded-lg p-4 text-gray-100 focus:border-blue-500 focus:outline-none" placeholder="粘贴物业巡查 SOP 文档内容..."></textarea>
+            <div class="flex gap-4 mt-4">
+                <button onclick="parseSOP()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition">🔍 解析 SOP</button>
+                <button onclick="loadSample()" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-medium transition">📋 加载示例</button>
+                <button onclick="clearInput()" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg font-medium transition">🗑️ 清空</button>
+            </div>
+        </section>
+
+        <!-- 结果 -->
+        <section id="resultSection" class="hidden">
+            <h2 class="text-xl font-semibold mb-4">✅ 解析结果 (<span id="ruleCount">0</span> 条规则)</h2>
+            
+            <div class="grid grid-cols-4 gap-4 mb-6">
+                <div class="bg-gray-800 rounded-lg p-4 text-center"><div class="text-3xl font-bold text-blue-400" id="totalRules">0</div><div class="text-gray-400 text-sm">规则总数</div></div>
+                <div class="bg-gray-800 rounded-lg p-4 text-center"><div class="text-3xl font-bold text-green-400" id="totalSkills">0</div><div class="text-gray-400 text-sm">匹配技能</div></div>
+                <div class="bg-gray-800 rounded-lg p-4 text-center"><div class="text-3xl font-bold text-yellow-400" id="highPriority">0</div><div class="text-gray-400 text-sm">高优先级</div></div>
+                <div class="bg-gray-800 rounded-lg p-4 text-center"><div class="text-3xl font-bold text-purple-400" id="visionSkills">0</div><div class="text-gray-400 text-sm">视觉技能</div></div>
+            </div>
+
+            <div id="rulesList"></div>
+
+            <div class="mt-6">
+                <button onclick="exportConfig()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition">💾 导出配置 (JSON)</button>
+            </div>
+        </section>
+    </div>
+
+<script>
+// 技能库数据
+const SKILLS = {
+    // 安防类
+    "person_intrusion": {name: "人员闯入检测", type: "vision"},
+    "vehicle_intrusion": {name: "车辆闯入检测", type: "vision"},
+    "face_recognition": {name: "人脸识别", type: "vision"},
+    "gather_detection": {name: "人群聚集检测", type: "vision"},
+    "stranger_detection": {name: "陌生人识别", type: "vision"},
+    "fighting_detection": {name: "打架斗殴检测", type: "vision"},
+    "trespassing_detection": {name: "周界翻越检测", type: "vision"},
+    "valuable_protection": {name: "贵重物品看护", type: "vision"},
+    
+    // 环境类
+    "garbage_detection": {name: "垃圾堆放检测", type: "vision"},
+    "water_leakage": {name: "漏水检测", type: "vision"},
+    "flower_wilt": {name: "花草枯萎检测", type: "vision"},
+    "puddle_detection": {name: "积水检测", type: "vision"},
+    "graffiti_detection": {name: "涂鸦检测", type: "vision"},
+    "sign_damage": {name: "标识牌损坏检测", type: "vision"},
+    "furniture_damage": {name: "公共设施损坏检测", type: "vision"},
+    "parking_illegal": {name: "违停检测", type: "vision"},
+    "parking_count": {name: "车位占用统计", type: "vision"},
+    
+    // 消防类
+    "fire_detection": {name: "烟火检测", type: "vision"},
+    "smoke_detection": {name: "烟雾检测", type: "vision"},
+    "fire_extinguisher_missing": {name: "消防器材缺失检测", type: "vision"},
+    "fire_extinguisher_status": {name: "灭火器状态检测", type: "vision"},
+    "hydrant_status": {name: "消火栓状态检测", type: "vision"},
+    "fire_channel_block": {name: "消防通道占用检测", type: "vision"},
+    "exit_block": {name: "安全出口堵塞检测", type: "vision"},
+    
+    // 设备类
+    "elevator_status": {name: "电梯状态监测", type: "vision"},
+    "escalator_status": {name: "扶梯状态监测", type: "vision"},
+    "light_status": {name: "照明状态检测", type: "vision"},
+    "door_status": {name: "门禁状态检测", type: "vision"},
+    
+    // 动作类
+    "send_alert": {name: "发送告警通知", type: "action"},
+    "create_workorder": {name: "创建工单", type: "action"},
+    "play_audio": {name: "播放语音", type: "action"},
+    "lock_door": {name: "远程锁门", type: "iot"},
+    "unlock_emergency": {name: "紧急开门", type: "iot"},
+    "light_on": {name: "远程开灯", type: "iot"},
+    "call_police": {name: "一键报警", type: "action"}
+};
+
+// 关键词映射
+const KEYWORD_MAP = {
+    "人员": ["person_intrusion", "face_recognition", "stranger_detection"],
+    "闯入": ["person_intrusion", "vehicle_intrusion", "trespassing_detection"],
+    "翻越": ["trespassing_detection"],
+    "周界": ["trespassing_detection"],
+    "车": ["vehicle_intrusion", "parking_illegal", "parking_count"],
+    "违停": ["parking_illegal", "vehicle_intrusion"],
+    "停放": ["parking_illegal"],
+    "垃圾": ["garbage_detection"],
+    "杂物": ["garbage_detection"],
+    "堆放": ["garbage_detection", "fire_channel_block"],
+    "火": ["fire_detection"],
+    "烟雾": ["smoke_detection", "fire_detection"],
+    "消防": ["fire_extinguisher_missing", "fire_channel_block", "fire_extinguisher_status", "hydrant_status", "exit_block"],
+    "灭火器": ["fire_extinguisher_missing", "fire_extinguisher_status"],
+    "消火栓": ["hydrant_status"],
+    "通道": ["fire_channel_block", "exit_block"],
+    "出口": ["exit_block"],
+    "电梯": ["elevator_status"],
+    "扶梯": ["escalator_status"],
+    "门禁": ["door_status", "lock_door", "unlock_emergency"],
+    "门": ["door_status"],
+    "照明": ["light_status", "light_on"],
+    "灯": ["light_status"],
+    "聚集": ["gather_detection"],
+    "人群": ["gather_detection"],
+    "漏水": ["water_leakage", "puddle_detection"],
+    "积水": ["puddle_detection"],
+    "花草": ["flower_wilt"],
+    "植物": ["flower_wilt"],
+    "绿化": ["flower_wilt"],
+    "枯萎": ["flower_wilt"],
+    "涂鸦": ["graffiti_detection"],
+    "损坏": ["furniture_damage", "sign_damage"],
+    "标识牌": ["sign_damage"],
+    "设施": ["furniture_damage"],
+    "陌生人": ["stranger_detection"],
+    "打架": ["fighting_detection"],
+    "斗殴": ["fighting_detection"],
+    "贵重": ["valuable_protection"],
+    "偷盗": ["person_intrusion", "valuable_protection"],
+    "报警": ["send_alert", "call_police"],
+    "通知": ["send_alert"],
+    "工单": ["create_workorder"],
+    "派单": ["create_workorder"],
+    "语音": ["play_audio"],
+    "喊话": ["play_audio"],
+    "锁门": ["lock_door"],
+    "开门": ["unlock_emergency"]
+};
+
+let currentRules = [];
+
+// 初始化技能库展示
+function initSkills() {
+    const skillList = document.getElementById('skillList');
+    const skillCount = document.getElementById('skillCount');
+    skillCount.textContent = Object.keys(SKILLS).length;
+    
+    for (let [id, skill] of Object.entries(SKILLS)) {
+        const tag = document.createElement('span');
+        tag.className = `skill-tag skill-${skill.type}`;
+        tag.textContent = skill.name;
+        skillList.appendChild(tag);
+    }
+}
+
+function loadSample() {
+    document.getElementById('sopText').value = `物业巡查标准作业程序（SOP）
+
+一、消防安全巡查
+1. 消防通道检查：每日9:00-18:00，每2小时巡查一次。检查消防通道是否有杂物堆放、车辆违停。发现异常立即拍照上报，并通知安保队长。
+2. 消防器材检查：每日巡查楼层灭火器、消火栓是否完好，压力是否正常。发现缺失或损坏立即填写维保工单。
+3. 电梯轿厢检查：每日巡查电梯运行状态，查看是否有异常声响、门关不严等情况。
+
+二、环境卫生巡查
+1. 公共区域检查：每日巡查大堂、走廊、楼梯间是否有垃圾堆放、地面污渍。
+2. 绿化带巡查：每日检查花草树木生长状况，发现枯萎、虫害及时通知园林公司。
+
+三、安全防范巡查
+1. 周界防范：24小时监控周界摄像头，发现人员闯入立即报警。
+2. 重点区域：地下停车场、B2层设备房为重点区域，发现非授权人员立即拦截。
+3. 夜间巡查：22:00-06:00加强巡查，重点关注出入口、仓库等区域。
+
+四、设备设施巡查
+1. 照明检查：每日检查公共区域照明是否正常，发现损坏及时报修。
+2. 门禁检查：每日检查门禁系统是否正常运行，发现异常立即通知工程部。`;
+}
+
+function clearInput() {
+    document.getElementById('sopText').value = '';
+    document.getElementById('resultSection').classList.add('hidden');
+}
+
+function matchSkills(text) {
+    const textLower = text.toLowerCase();
+    const matched = new Set();
+    
+    for (let [keyword, skillIds] of Object.entries(KEYWORD_MAP)) {
+        if (textLower.includes(keyword)) {
+            skillIds.forEach(id => matched.add(id));
+        }
+    }
+    
+    return Array.from(matched);
+}
+
+function parseSOP() {
+    const text = document.getElementById('sopText').value.trim();
+    if (!text) {
+        alert('请输入 SOP 文档内容');
+        return;
+    }
+
+    // 简单规则提取
+    const lines = text.split('\n').filter(l => l.trim().length > 5);
+    const rules = [];
+    let ruleId = 1;
+    
+    for (let line of lines) {
+        // 检测是否是规则行
+        const hasKeyword = Object.keys(KEYWORD_MAP).some(k => line.toLowerCase().includes(k));
+        if (hasKeyword) {
+            const matchedSkills = matchSkills(line);
+            
+            // 提取规则名称
+            let name = "未命名规则";
+            const nameMatch = line.match(/^\d+[.、]\s*([^：:]+)/);
+            if (nameMatch) {
+                name = nameMatch[1].trim();
+            }
+            
+            // 提取时间
+            let time = "每日定时";
+            const timeMatch = line.match(/(\d{1,2}:\d{2})/);
+            if (timeMatch) {
+                time = timeMatch[0];
+            }
+            
+            // 确定优先级
+            let priority = "中";
+            const urgentKeywords = ["火", "闯入", "报警", "翻越", "打架"];
+            if (urgentKeywords.some(k => line.includes(k))) {
+                priority = "高";
+            }
+            
+            rules.push({
+                rule_id: `rule_${String(ruleId).padStart(3, '0')}`,
+                name: name,
+                trigger_time: time,
+                detection_target: line.trim(),
+                priority: priority,
+                matched_skills: matchedSkills
+            });
+            ruleId++;
+        }
+    }
+
+    currentRules = rules;
+    renderResults(rules);
+}
+
+function renderResults(rules) {
+    document.getElementById('ruleCount').textContent = rules.length;
+    document.getElementById('totalRules').textContent = rules.length;
+    
+    const totalSkills = rules.reduce((sum, r) => sum + r.matched_skills.length, 0);
+    document.getElementById('totalSkills').textContent = totalSkills;
+    
+    const highPriority = rules.filter(r => r.priority === '高').length;
+    document.getElementById('highPriority').textContent = highPriority;
+    
+    const visionSkills = rules.reduce((sum, r) => sum + r.matched_skills.filter(s => SKILLS[s]?.type === 'vision').length, 0);
+    document.getElementById('visionSkills').textContent = visionSkills;
+    
+    const rulesList = document.getElementById('rulesList');
+    rulesList.innerHTML = rules.map(rule => `
+        <div class="bg-gray-800 rounded-lg p-6 mb-4">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <span class="text-gray-500 text-sm">${rule.rule_id}</span>
+                    <h3 class="text-lg font-semibold">${rule.name}</h3>
+                </div>
+                <span class="font-medium ${rule.priority === '高' ? 'text-red-400' : rule.priority === '中' ? 'text-yellow-400' : 'text-green-400'}">
+                    ${rule.priority === '高' ? '🔴 高' : rule.priority === '中' ? '🟡 中' : '🟢 低'}
+                </span>
+            </div>
+            <div class="text-sm">
+                <div><span class="text-gray-500">触发时间:</span><span class="ml-2">${rule.trigger_time}</span></div>
+                <div class="mt-2"><span class="text-gray-500">检测目标:</span><span class="ml-2">${rule.detection_target}</span></div>
+            </div>
+            ${rule.matched_skills.length ? `
+            <div class="mt-4 pt-4 border-t border-gray-700">
+                <span class="text-gray-500 text-sm">🎯 匹配技能:</span>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    ${rule.matched_skills.map(s => `<span class="skill-tag skill-${SKILLS[s]?.type || 'vision'}">${SKILLS[s]?.name || s}</span>`).join('')}
+                </div>
+            </div>
+            ` : ''}
+        </div>
+    `).join('');
+    
+    document.getElementById('resultSection').classList.remove('hidden');
+}
+
+function exportConfig() {
+    if (!currentRules.length) return;
+    
+    const config = {
+        sop_config: {
+            version: "1.0",
+            total_rules: currentRules.length,
+            generated_at: new Date().toISOString().split('T')[0]
+        },
+        rules: currentRules.map(r => ({
+            ...r,
+            matched_skills: r.matched_skills.map(s => ({skill_id: s, name: SKILLS[s]?.name}))
+        }))
+    };
+    
+    const blob = new Blob([JSON.stringify(config, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sop_config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// 初始化
+initSkills();
+</script>
+</body>
+</html>
