@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        .skill-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin: 2px; }
+        .skill-tag { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 13px; margin: 3px; }
         .skill-vision { background: #dbeafe; color: #1e40af; }
         .skill-action { background: #dcfce7; color: #166534; }
         .skill-iot { background: #fef3c7; color: #92400e; }
@@ -57,104 +57,134 @@
     </div>
 
 <script>
-// 技能库数据
+// 技能库数据 - 按实际SOP优化
 const SKILLS = {
-    // 安防类
+    // 安防类 - 人员
     "person_intrusion": {name: "人员闯入检测", type: "vision"},
-    "vehicle_intrusion": {name: "车辆闯入检测", type: "vision"},
+    "person_tailgating": {name: "尾随检测", type: "vision"},
+    "person_staying": {name: "人员逗留检测", type: "vision"},
+    "person_suspicious": {name: "可疑人员检测", type: "vision"},
+    "person_gather": {name: "人群聚集检测", type: "vision"},
+    "person_fighting": {name: "打架斗殴检测", type: "vision"},
     "face_recognition": {name: "人脸识别", type: "vision"},
-    "gather_detection": {name: "人群聚集检测", type: "vision"},
     "stranger_detection": {name: "陌生人识别", type: "vision"},
-    "fighting_detection": {name: "打架斗殴检测", type: "vision"},
-    "trespassing_detection": {name: "周界翻越检测", type: "vision"},
-    "valuable_protection": {name: "贵重物品看护", type: "vision"},
+    
+    // 安防类 - 物品/车辆
+    "vehicle_parking_illegal": {name: "违停检测", type: "vision"},
+    "vehicle_unauthorized": {name: "未经授权车辆检测", type: "vision"},
+    "item_removed": {name: "物品搬离检测", type: "vision"},
     
     // 环境类
     "garbage_detection": {name: "垃圾堆放检测", type: "vision"},
-    "water_leakage": {name: "漏水检测", type: "vision"},
-    "flower_wilt": {name: "花草枯萎检测", type: "vision"},
-    "puddle_detection": {name: "积水检测", type: "vision"},
-    "graffiti_detection": {name: "涂鸦检测", type: "vision"},
-    "sign_damage": {name: "标识牌损坏检测", type: "vision"},
-    "furniture_damage": {name: "公共设施损坏检测", type: "vision"},
-    "parking_illegal": {name: "违停检测", type: "vision"},
-    "parking_count": {name: "车位占用统计", type: "vision"},
+    "channel_blocked": {name: "通道堵塞检测", type: "vision"},
+    "dangerous_item": {name: "危险品遗留检测", type: "vision"},
     
     // 消防类
     "fire_detection": {name: "烟火检测", type: "vision"},
     "smoke_detection": {name: "烟雾检测", type: "vision"},
-    "fire_extinguisher_missing": {name: "消防器材缺失检测", type: "vision"},
-    "fire_extinguisher_status": {name: "灭火器状态检测", type: "vision"},
-    "hydrant_status": {name: "消火栓状态检测", type: "vision"},
-    "fire_channel_block": {name: "消防通道占用检测", type: "vision"},
-    "exit_block": {name: "安全出口堵塞检测", type: "vision"},
+    "water_leakage": {name: "漏水检测", type: "vision"},
+    "puddle_detection": {name: "积水检测", type: "vision"},
+    "fire_channel_block": {name: "消防通道占用", type: "vision"},
+    "fire_exit_block": {name: "安全出口堵塞", type: "vision"},
+    "fire_extinguisher": {name: "消防器材检测", type: "vision"},
     
     // 设备类
-    "elevator_status": {name: "电梯状态监测", type: "vision"},
-    "escalator_status": {name: "扶梯状态监测", type: "vision"},
-    "light_status": {name: "照明状态检测", type: "vision"},
-    "door_status": {name: "门禁状态检测", type: "vision"},
+    "camera_offline": {name: "摄像头离线检测", type: "vision"},
+    "camera_blocked": {name: "摄像头遮挡检测", type: "vision"},
+    "ptz_abnormal": {name: "云台异常检测", type: "vision"},
+    "light_off": {name: "灯光异常检测", type: "vision"},
+    "door_unlocked": {name: "门未落锁检测", type: "vision"},
+    "elevator_status": {name: "电梯状态检测", type: "vision"},
     
-    // 动作类
-    "send_alert": {name: "发送告警通知", type: "action"},
+    // 动作执行类
+    "send_alert": {name: "发送告警", type: "action"},
+    "call_police": {name: "一键报警", type: "action"},
     "create_workorder": {name: "创建工单", type: "action"},
-    "play_audio": {name: "播放语音", type: "action"},
+    "play_audio": {name: "语音喊话", type: "action"},
     "lock_door": {name: "远程锁门", type: "iot"},
     "unlock_emergency": {name: "紧急开门", type: "iot"},
-    "light_on": {name: "远程开灯", type: "iot"},
-    "call_police": {name: "一键报警", type: "action"}
+    "light_on": {name: "远程开灯", type: "iot"}
 };
 
-// 关键词映射
+// 关键词映射 - 针对实际SOP优化
 const KEYWORD_MAP = {
-    "人员": ["person_intrusion", "face_recognition", "stranger_detection"],
-    "闯入": ["person_intrusion", "vehicle_intrusion", "trespassing_detection"],
-    "翻越": ["trespassing_detection"],
-    "周界": ["trespassing_detection"],
-    "车": ["vehicle_intrusion", "parking_illegal", "parking_count"],
-    "违停": ["parking_illegal", "vehicle_intrusion"],
-    "停放": ["parking_illegal"],
-    "垃圾": ["garbage_detection"],
-    "杂物": ["garbage_detection"],
-    "堆放": ["garbage_detection", "fire_channel_block"],
+    // 人员相关
+    "人员": ["person_intrusion", "person_staying", "person_suspicious", "face_recognition", "stranger_detection"],
+    "逗留": ["person_staying"],
+    "尾随": ["person_tailgating"],
+    "尾随进入": ["person_tailgating"],
+    "可疑": ["person_suspicious", "stranger_detection"],
+    "形迹可疑": ["person_suspicious"],
+    "聚集": ["person_gather"],
+    "冲突": ["person_fighting"],
+    "打架": ["person_fighting"],
+    "斗殴": ["person_fighting"],
+    "未经授权": ["person_intrusion", "vehicle_unauthorized"],
+    "非授权": ["person_intrusion", "vehicle_unauthorized"],
+    
+    // 车辆相关
+    "违停": ["vehicle_parking_illegal"],
+    "违规停车": ["vehicle_parking_illegal"],
+    "停车": ["vehicle_parking_illegal", "vehicle_unauthorized"],
+    "车辆": ["vehicle_parking_illegal", "vehicle_unauthorized"],
+    
+    // 物品相关
+    "物品": ["item_removed"],
+    "搬离": ["item_removed"],
+    "大件物品": ["item_removed"],
+    "遗留": ["dangerous_item"],
+    "危险品": ["dangerous_item"],
+    
+    // 通道/堵塞
+    "堵塞": ["channel_blocked", "fire_channel_block", "fire_exit_block"],
+    "通道": ["channel_blocked", "fire_channel_block"],
+    
+    // 消防
     "火": ["fire_detection"],
+    "明火": ["fire_detection"],
     "烟雾": ["smoke_detection", "fire_detection"],
-    "消防": ["fire_extinguisher_missing", "fire_channel_block", "fire_extinguisher_status", "hydrant_status", "exit_block"],
-    "灭火器": ["fire_extinguisher_missing", "fire_extinguisher_status"],
-    "消火栓": ["hydrant_status"],
-    "通道": ["fire_channel_block", "exit_block"],
-    "出口": ["exit_block"],
+    "消防": ["fire_channel_block", "fire_extinguisher", "fire_exit_block"],
+    "消防通道": ["fire_channel_block"],
+    "安全出口": ["fire_exit_block"],
+    "灭火器": ["fire_extinguisher"],
+    "器材": ["fire_extinguisher"],
+    
+    // 环境
+    "垃圾": ["garbage_detection"],
+    "杂物": ["garbage_detection", "channel_blocked"],
+    "漏水": ["water_leakage"],
+    "积水": ["puddle_detection", "water_leakage"],
+    
+    // 设备 - 摄像头
+    "摄像头": ["camera_offline", "camera_blocked"],
+    "黑屏": ["camera_offline"],
+    "遮挡": ["camera_blocked"],
+    "无信号": ["camera_offline"],
+    "雪花": ["camera_offline"],
+    "云台": ["ptz_abnormal"],
+    "失控": ["ptz_abnormal"],
+    
+    // 设备 - 灯光/门禁
+    "灯光": ["light_off"],
+    "照明": ["light_off"],
+    "熄灭": ["light_off"],
+    "门禁": ["door_unlocked"],
+    "未落锁": ["door_unlocked"],
+    "门": ["door_unlocked"],
+    
+    // 电梯
     "电梯": ["elevator_status"],
-    "扶梯": ["escalator_status"],
-    "门禁": ["door_status", "lock_door", "unlock_emergency"],
-    "门": ["door_status"],
-    "照明": ["light_status", "light_on"],
-    "灯": ["light_status"],
-    "聚集": ["gather_detection"],
-    "人群": ["gather_detection"],
-    "漏水": ["water_leakage", "puddle_detection"],
-    "积水": ["puddle_detection"],
-    "花草": ["flower_wilt"],
-    "植物": ["flower_wilt"],
-    "绿化": ["flower_wilt"],
-    "枯萎": ["flower_wilt"],
-    "涂鸦": ["graffiti_detection"],
-    "损坏": ["furniture_damage", "sign_damage"],
-    "标识牌": ["sign_damage"],
-    "设施": ["furniture_damage"],
-    "陌生人": ["stranger_detection"],
-    "打架": ["fighting_detection"],
-    "斗殴": ["fighting_detection"],
-    "贵重": ["valuable_protection"],
-    "偷盗": ["person_intrusion", "valuable_protection"],
+    
+    // 动作
     "报警": ["send_alert", "call_police"],
-    "通知": ["send_alert"],
+    "紧急": ["call_police", "unlock_emergency"],
+    "预警": ["send_alert"],
+    "上报": ["send_alert", "create_workorder"],
     "工单": ["create_workorder"],
-    "派单": ["create_workorder"],
-    "语音": ["play_audio"],
+    "调度": ["play_audio"],
+    "对讲": ["play_audio"],
     "喊话": ["play_audio"],
-    "锁门": ["lock_door"],
-    "开门": ["unlock_emergency"]
+    "语音": ["play_audio"]
 };
 
 let currentRules = [];
@@ -174,25 +204,13 @@ function initSkills() {
 }
 
 function loadSample() {
-    document.getElementById('sopText').value = `物业巡查标准作业程序（SOP）
+    document.getElementById('sopText').value = `企业视频监控安全巡查标准作业程序 (SOP)
 
-一、消防安全巡查
-1. 消防通道检查：每日9:00-18:00，每2小时巡查一次。检查消防通道是否有杂物堆放、车辆违停。发现异常立即拍照上报，并通知安保队长。
-2. 消防器材检查：每日巡查楼层灭火器、消火栓是否完好，压力是否正常。发现缺失或损坏立即填写维保工单。
-3. 电梯轿厢检查：每日巡查电梯运行状态，查看是否有异常声响、门关不严等情况。
-
-二、环境卫生巡查
-1. 公共区域检查：每日巡查大堂、走廊、楼梯间是否有垃圾堆放、地面污渍。
-2. 绿化带巡查：每日检查花草树木生长状况，发现枯萎、虫害及时通知园林公司。
-
-三、安全防范巡查
-1. 周界防范：24小时监控周界摄像头，发现人员闯入立即报警。
-2. 重点区域：地下停车场、B2层设备房为重点区域，发现非授权人员立即拦截。
-3. 夜间巡查：22:00-06:00加强巡查，重点关注出入口、仓库等区域。
-
-四、设备设施巡查
-1. 照明检查：每日检查公共区域照明是否正常，发现损坏及时报修。
-2. 门禁检查：每日检查门禁系统是否正常运行，发现异常立即通知工程部。`;
+5.2 核心关注点（查什么？）
+人员异常： 非工作时间的人员逗留、未经授权进入敏感区域、人员聚集/冲突、尾随进入、形迹可疑人员。
+物品异常： 禁停区违规停车、大件物品未经审批搬离、通道堵塞、危险品遗留。
+环境/消防异常： 烟雾、明火、漏水、灯光异常熄灭、门禁未按规定落锁（防尾随）。
+设备异常： 摄像头黑屏、画面遮挡、雪花/无信号、云台失控、时间水印不同步。`;
 }
 
 function clearInput() {
@@ -203,9 +221,12 @@ function clearInput() {
 function matchSkills(text) {
     const matched = new Set();
     
-    for (let [keyword, skillIds] of Object.entries(KEYWORD_MAP)) {
+    // 优先匹配多字词
+    const keywords = Object.keys(KEYWORD_MAP).sort((a, b) => b.length - a.length);
+    
+    for (let keyword of keywords) {
         if (text.includes(keyword)) {
-            skillIds.forEach(id => matched.add(id));
+            KEYWORD_MAP[keyword].forEach(id => matched.add(id));
         }
     }
     
@@ -219,47 +240,75 @@ function parseSOP() {
         return;
     }
 
-    // 简单规则提取
-    const lines = text.split('\n').filter(l => l.trim().length > 5);
+    // 按段落提取规则
     const rules = [];
+    const lines = text.split('\n');
     let ruleId = 1;
+    let currentRule = null;
     
     for (let line of lines) {
-        // 检测是否是规则行
-        const hasKeyword = Object.keys(KEYWORD_MAP).some(k => line.toLowerCase().includes(k));
-        if (hasKeyword) {
-            const matchedSkills = matchSkills(line);
-            
-            // 提取规则名称
-            let name = "未命名规则";
-            const nameMatch = line.match(/^\d+[.、]\s*([^：:]+)/);
-            if (nameMatch) {
-                name = nameMatch[1].trim();
+        line = line.trim();
+        if (!line) continue;
+        
+        // 检测是否是规则标题行（如 "人员异常：" 或 "5.2 核心关注点"）
+        const isTitle = /^[一二三四五六七八九十\d]+[.、:：]/.test(line) || /^[0-9]+\.[0-9]+/.test(line);
+        const hasColon = line.includes('：') || line.includes(':');
+        
+        if (isTitle || (hasColon && line.length < 50)) {
+            // 保存上一条规则
+            if (currentRule && currentRule.detection_target) {
+                rules.push(currentRule);
+                ruleId++;
             }
             
-            // 提取时间
-            let time = "每日定时";
-            const timeMatch = line.match(/(\d{1,2}:\d{2})/);
-            if (timeMatch) {
-                time = timeMatch[0];
-            }
+            // 新规则
+            let name = line.replace(/^[一二三四五六七八九十\d]+[.、:：\s]+/, '').substring(0, 30);
+            if (!name) name = "规则" + ruleId;
             
-            // 确定优先级
-            let priority = "中";
-            const urgentKeywords = ["火", "闯入", "报警", "翻越", "打架"];
-            if (urgentKeywords.some(k => line.includes(k))) {
-                priority = "高";
-            }
-            
-            rules.push({
+            currentRule = {
                 rule_id: `rule_${String(ruleId).padStart(3, '0')}`,
                 name: name,
-                trigger_time: time,
-                detection_target: line.trim(),
-                priority: priority,
-                matched_skills: matchedSkills
-            });
-            ruleId++;
+                trigger_time: "定时巡查",
+                detection_target: "",
+                priority: "中",
+                matched_skills: []
+            };
+        } else if (currentRule) {
+            // 追加到当前规则的检测目标
+            if (currentRule.detection_target) {
+                currentRule.detection_target += "；" + line;
+            } else {
+                currentRule.detection_target = line;
+            }
+        }
+    }
+    
+    // 最后一条
+    if (currentRule && currentRule.detection_target) {
+        rules.push(currentRule);
+    }
+    
+    // 如果没有提取到规则，整个作为一条
+    if (rules.length === 0 && text.length > 10) {
+        rules.push({
+            rule_id: "rule_001",
+            name: "SOP规则",
+            trigger_time: "定时巡查",
+            detection_target: text.substring(0, 200),
+            priority: "中",
+            matched_skills: []
+        });
+    }
+    
+    // 匹配技能
+    for (let rule of rules) {
+        const allText = rule.name + " " + rule.detection_target;
+        rule.matched_skills = matchSkills(allText);
+        
+        // 确定优先级
+        const urgentKeywords = ["火", "烟雾", "报警", "紧急", "斗殴", "盗窃", "闯入", "尾随", "危险"];
+        if (urgentKeywords.some(k => allText.includes(k))) {
+            rule.priority = "高";
         }
     }
 
@@ -294,11 +343,11 @@ function renderResults(rules) {
             </div>
             <div class="text-sm">
                 <div><span class="text-gray-500">触发时间:</span><span class="ml-2">${rule.trigger_time}</span></div>
-                <div class="mt-2"><span class="text-gray-500">检测目标:</span><span class="ml-2">${rule.detection_target}</span></div>
+                <div class="mt-2"><span class="text-gray-500">检测目标:</span><span class="ml-2">${rule.detection_target.substring(0, 100)}${rule.detection_target.length > 100 ? '...' : ''}</span></div>
             </div>
-    ${rule.matched_skills.length ? `
+            ${rule.matched_skills.length ? `
             <div class="mt-4 pt-4 border-t border-gray-700">
-                <span class="text-gray-500 text-sm">🎯 匹配技能:</span>
+                <span class="text-gray-500 text-sm">🎯 匹配技能 (${rule.matched_skills.length}个):</span>
                 <div class="flex flex-wrap gap-2 mt-2">
                     ${rule.matched_skills.map(s => `<span class="skill-tag skill-${SKILLS[s]?.type || 'vision'}">${SKILLS[s]?.name || s}</span>`).join('')}
                 </div>
