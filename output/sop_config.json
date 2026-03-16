@@ -1,0 +1,215 @@
+{
+  "sop_config": {
+    "version": "1.0",
+    "total_rules": 6,
+    "generated_at": "2026-03-16"
+  },
+  "rules": [
+    {
+      "rule_id": "rule_001",
+      "name": "消防巡查规则",
+      "trigger": {
+        "time_window": "每日定时",
+        "location": "自动识别"
+      },
+      "detection": {
+        "target": "1. 消防通道检查：每日9:00-18:00，每2小时巡查一次。检查消防通道是否有杂物堆放、车辆违停。发现异常立即拍照上报，并通知安保队长。",
+        "camera_suggestion": "根据位置自动绑定"
+      },
+      "action": {
+        "playbook": "发现异常自动派单",
+        "priority": "中"
+      },
+      "skills": [
+        {
+          "skill_id": "vehicle_intrusion",
+          "name": "车辆闯入检测",
+          "type": "vision_detection",
+          "model": "yolo-vehicle-v8",
+          "threshold": 0.8
+        },
+        {
+          "skill_id": "fire_extinguisher_missing",
+          "name": "消防器材缺失检测",
+          "type": "vision_detection",
+          "model": "yolo-equipment-v8",
+          "threshold": 0.85
+        },
+        {
+          "skill_id": "fire_channel_block",
+          "name": "消防通道占用检测",
+          "type": "vision_detection",
+          "model": "yolo-obstacle-v8",
+          "threshold": 0.8
+        }
+      ]
+    },
+    {
+      "rule_id": "rule_002",
+      "name": "消防巡查规则",
+      "trigger": {
+        "time_window": "每日定时",
+        "location": "自动识别"
+      },
+      "detection": {
+        "target": "2. 消防器材检查：每日巡查楼层灭火器、消火栓是否完好，压力是否正常。发现缺失或损坏立即填写维保工单。",
+        "camera_suggestion": "根据位置自动绑定"
+      },
+      "action": {
+        "playbook": "发现异常自动派单",
+        "priority": "中"
+      },
+      "skills": [
+        {
+          "skill_id": "fire_detection",
+          "name": "烟火检测",
+          "type": "vision_detection",
+          "model": "yolo-fire-v8",
+          "threshold": 0.9
+        },
+        {
+          "skill_id": "fire_extinguisher_missing",
+          "name": "消防器材缺失检测",
+          "type": "vision_detection",
+          "model": "yolo-equipment-v8",
+          "threshold": 0.85
+        },
+        {
+          "skill_id": "fire_channel_block",
+          "name": "消防通道占用检测",
+          "type": "vision_detection",
+          "model": "yolo-obstacle-v8",
+          "threshold": 0.8
+        }
+      ]
+    },
+    {
+      "rule_id": "rule_003",
+      "name": "电梯巡查规则",
+      "trigger": {
+        "time_window": "每日定时",
+        "location": "自动识别"
+      },
+      "detection": {
+        "target": "3. 电梯轿厢检查：每日巡查电梯运行状态，查看是否有异常声响、门关不严等情况。",
+        "camera_suggestion": "根据位置自动绑定"
+      },
+      "action": {
+        "playbook": "发现异常自动派单",
+        "priority": "中"
+      },
+      "skills": [
+        {
+          "skill_id": "elevator_status",
+          "name": "电梯状态监测",
+          "type": "vision_detection",
+          "model": "yolo-elevator-v8",
+          "threshold": 0.85
+        }
+      ]
+    },
+    {
+      "rule_id": "rule_004",
+      "name": "垃圾巡查规则",
+      "trigger": {
+        "time_window": "每日定时",
+        "location": "自动识别"
+      },
+      "detection": {
+        "target": "1. 公共区域检查：每日巡查大堂、走廊、楼梯间是否有垃圾堆放、地面污渍。",
+        "camera_suggestion": "根据位置自动绑定"
+      },
+      "action": {
+        "playbook": "发现异常自动派单",
+        "priority": "中"
+      },
+      "skills": [
+        {
+          "skill_id": "garbage_detection",
+          "name": "垃圾堆放检测",
+          "type": "vision_detection",
+          "model": "yolo-garbage-v8",
+          "threshold": 0.8
+        }
+      ]
+    },
+    {
+      "rule_id": "rule_005",
+      "name": "人员巡查规则",
+      "trigger": {
+        "time_window": "每日定时",
+        "location": "自动识别"
+      },
+      "detection": {
+        "target": "1. 周界防范：24小时监控周界摄像头，发现人员闯入立即报警。",
+        "camera_suggestion": "根据位置自动绑定"
+      },
+      "action": {
+        "playbook": "发现异常自动派单",
+        "priority": "中"
+      },
+      "skills": [
+        {
+          "skill_id": "person_intrusion",
+          "name": "人员闯入检测",
+          "type": "vision_detection",
+          "model": "yolo-person-v8",
+          "threshold": 0.85
+        },
+        {
+          "skill_id": "face_recognition",
+          "name": "人脸识别",
+          "type": "vision_detection",
+          "model": "faceNet-v3",
+          "threshold": 0.9
+        },
+        {
+          "skill_id": "vehicle_intrusion",
+          "name": "车辆闯入检测",
+          "type": "vision_detection",
+          "model": "yolo-vehicle-v8",
+          "threshold": 0.8
+        }
+      ]
+    },
+    {
+      "rule_id": "rule_006",
+      "name": "人员巡查规则",
+      "trigger": {
+        "time_window": "每日定时",
+        "location": "自动识别"
+      },
+      "detection": {
+        "target": "2. 重点区域：地下停车场、B2层设备房为重点区域，发现非授权人员立即拦截。",
+        "camera_suggestion": "根据位置自动绑定"
+      },
+      "action": {
+        "playbook": "发现异常自动派单",
+        "priority": "中"
+      },
+      "skills": [
+        {
+          "skill_id": "person_intrusion",
+          "name": "人员闯入检测",
+          "type": "vision_detection",
+          "model": "yolo-person-v8",
+          "threshold": 0.85
+        },
+        {
+          "skill_id": "face_recognition",
+          "name": "人脸识别",
+          "type": "vision_detection",
+          "model": "faceNet-v3",
+          "threshold": 0.9
+        },
+        {
+          "skill_id": "vehicle_intrusion",
+          "name": "车辆闯入检测",
+          "type": "vision_detection",
+          "model": "yolo-vehicle-v8",
+          "threshold": 0.8
+        }
+      ]
+    }
+  ]
+}
